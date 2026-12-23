@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCloudSermon(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.topic is string && data.topic.size() <= 300 &&
+        data.hijriDate is string && data.hijriDate.size() <= 100 &&
+        data.gregorianDate is string && data.gregorianDate.size() <= 60 &&
+        data.mosqueName is string && data.mosqueName.size() <= 150 &&
+        data.audienceId is string && data.audienceId.size() >= 1 && data.audienceId.size() <= 60 &&
+        data.styleId is string && data.styleId.size() >= 1 && data.styleId.size() <= 60 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 120 &&
+        data.sourceModeId is string && data.sourceModeId.size() >= 1 && data.sourceModeId.size() <= 60 &&
+        data.verificationStatusId is string && data.verificationStatusId.size() >= 1 && data.verificationStatusId.size() <= 60 &&
+        data.diacriticsEnabled is bool &&
+        data.pronunciationAlertsJson is string && data.pronunciationAlertsJson.size() <= 10000 &&
+        data.sectionsJson is string && data.sectionsJson.size() <= 200000 &&
+        data.citationIdsJson is string && data.citationIdsJson.size() <= 5000 &&
+        data.favorite is bool &&
+        data.localUpdatedAtMs is int && data.localUpdatedAtMs >= 0 &&
+        (!('lastDeliveredAtMs' in data) || data.lastDeliveredAtMs == null || (data.lastDeliveredAtMs is int && data.lastDeliveredAtMs >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudMosqueLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.sermonId is string && data.sermonId.size() >= 1 && data.sermonId.size() <= 128 &&
+        data.sermonTitle is string && data.sermonTitle.size() >= 1 && data.sermonTitle.size() <= 200 &&
+        data.mosqueName is string && data.mosqueName.size() >= 1 && data.mosqueName.size() <= 150 &&
+        data.deliveredAtMs is int && data.deliveredAtMs >= 0 &&
+        data.hijriDate is string && data.hijriDate.size() <= 100 &&
+        data.reflectionNote is string && data.reflectionNote.size() <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-user private synced sermons
+    match /users/{userId}/sermons/{sermonId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(sermonId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(sermonId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'topic', 'hijriDate', 'gregorianDate', 'mosqueName',
+          'audienceId', 'styleId', 'durationMinutes', 'sourceModeId', 'verificationStatusId',
+          'diacriticsEnabled', 'pronunciationAlertsJson', 'sectionsJson', 'citationIdsJson',
+          'favorite', 'localUpdatedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'topic', 'hijriDate', 'gregorianDate', 'mosqueName',
+          'audienceId', 'styleId', 'durationMinutes', 'sourceModeId', 'verificationStatusId',
+          'diacriticsEnabled', 'pronunciationAlertsJson', 'sectionsJson', 'citationIdsJson',
+          'favorite', 'localUpdatedAtMs', 'lastDeliveredAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudSermon(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(sermonId) &&
+        isValidCloudSermon(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'topic', 'hijriDate', 'gregorianDate', 'mosqueName',
+          'audienceId', 'styleId', 'durationMinutes', 'sourceModeId', 'verificationStatusId',
+          'diacriticsEnabled', 'pronunciationAlertsJson', 'sectionsJson', 'citationIdsJson',
+          'favorite', 'localUpdatedAtMs', 'lastDeliveredAtMs', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(sermonId);
+    }
+
+    // Per-user private synced mosque delivery logs
+    match /users/{userId}/mosqueLogs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(logId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(logId) &&
+        incoming().keys().hasAll([
+          'userId', 'sermonId', 'sermonTitle', 'mosqueName',
+          'deliveredAtMs', 'hijriDate', 'reflectionNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'sermonId', 'sermonTitle', 'mosqueName',
+          'deliveredAtMs', 'hijriDate', 'reflectionNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudMosqueLog(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(logId) &&
+        isValidCloudMosqueLog(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'sermonTitle', 'mosqueName', 'hijriDate', 'reflectionNote', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "الخطيب الذكي",
+  "description": "مساعد علمي وتقني للخطباء والأئمة يعمل بالكامل بدون إنترنت مع أرشيف وبحث FTS ومحرك قوالب ووضع منبر متطور وتصدير PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="pdf_exports" path="exports/" />
+    <cache-path name="quote_cards" path="quotes/" />
+    <files-path name="audio_exports" path="audio_exports/" />
+</paths>

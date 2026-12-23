@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "CloudSermon": {
+      "title": "CloudSermon",
+      "description": "Synced khutbah document owned by an authenticated khatib under /users/{userId}/sermons/{sermonId}. Document ID is mapped via @DocumentId and excluded from the stored document body.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID matching {userId} path wildcard." },
+        "title": { "type": "string", "description": "Khutbah title (1..200 chars)." },
+        "topic": { "type": "string", "description": "Khutbah topic summary (0..300 chars)." },
+        "hijriDate": { "type": "string", "description": "Hijri date label." },
+        "gregorianDate": { "type": "string", "description": "Gregorian date label." },
+        "mosqueName": { "type": "string", "description": "Mosque name." },
+        "audienceId": { "type": "string", "description": "Audience enum identifier." },
+        "styleId": { "type": "string", "description": "Sermon style enum identifier." },
+        "durationMinutes": { "type": "integer", "description": "Target khutbah duration in minutes (1..120)." },
+        "sourceModeId": { "type": "string", "description": "Source mode enum identifier." },
+        "verificationStatusId": { "type": "string", "description": "Scientific verification badge enum identifier." },
+        "diacriticsEnabled": { "type": "boolean", "description": "Whether Arabic diacritics are shown in Pulpit Mode." },
+        "pronunciationAlertsJson": { "type": "string", "description": "Serialized pronunciation alerts." },
+        "sectionsJson": { "type": "string", "description": "Serialized sermon sections and blocks." },
+        "citationIdsJson": { "type": "string", "description": "Serialized verified citation IDs." },
+        "favorite": { "type": "boolean", "description": "Bookmark flag (avoids is-prefix CustomClassMapper mismatch)." },
+        "localUpdatedAtMs": { "type": "integer", "description": "Client last-edit epoch millis for offline conflict resolution." },
+        "lastDeliveredAtMs": { "type": "integer", "description": "Optional last delivery epoch millis." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "topic",
+        "hijriDate",
+        "gregorianDate",
+        "mosqueName",
+        "audienceId",
+        "styleId",
+        "durationMinutes",
+        "sourceModeId",
+        "verificationStatusId",
+        "diacriticsEnabled",
+        "pronunciationAlertsJson",
+        "sectionsJson",
+        "citationIdsJson",
+        "favorite",
+        "localUpdatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudMosqueLog": {
+      "title": "CloudMosqueLog",
+      "description": "Synced mosque delivery log owned by an authenticated khatib under /users/{userId}/mosqueLogs/{logId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID matching {userId} path wildcard." },
+        "sermonId": { "type": "string", "description": "Associated sermon identifier." },
+        "sermonTitle": { "type": "string", "description": "Snapshot title of delivered sermon." },
+        "mosqueName": { "type": "string", "description": "Mosque where khutbah was delivered." },
+        "deliveredAtMs": { "type": "integer", "description": "Delivery timestamp epoch millis." },
+        "hijriDate": { "type": "string", "description": "Hijri delivery date label." },
+        "reflectionNote": { "type": "string", "description": "Optional post-Friday reflection note (0..1000 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "sermonId",
+        "sermonTitle",
+        "mosqueName",
+        "deliveredAtMs",
+        "hijriDate",
+        "reflectionNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sermons/{sermonId}": {
+      "schema": { "$ref": "#/entities/CloudSermon" },
+      "description": "Per-user private cloud-synced khutbahs."
+    },
+    "/users/{userId}/mosqueLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudMosqueLog" },
+      "description": "Per-user private cloud-synced mosque delivery logs."
+    }
+  }
+}

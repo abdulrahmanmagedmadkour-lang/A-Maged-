@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">الخطيب الذكي</string>
+    <string name="app_tagline">رفيق الخطيب والإمام دون إنترنت</string>
+    <string name="offline_ready_badge">يعمل 100% دون إنترنت</string>
+</resources>
